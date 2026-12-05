@@ -1,0 +1,47 @@
+W6 serial-console device simulator
+
+The w6_simulator.py module models the device state and UART console exercised
+by this repository's offline conversion and revert tests. The tools communicate
+through the serial adapter, and the simulator opens no network connections.
+
+Behavior modeled from the inspected W6 V1.0.0.16 conversion workflow:
+- Separate saved configuration files, staged UCI deltas, and running services.
+- The observed 26-file configuration inventory, with fictional fixture contents.
+- Installed configuration-file bytes are retained exactly until a package commit
+  rewrites them, including original comments, quoting, and whitespace.
+- Native cfg section IDs in uci changes, with exact anonymous-section lookup.
+- Native wireless section IDs can change after a factory reset.
+- Package-specific commit; uncommitted changes are not silently saved.
+- Boot discards unrelated staged changes. Expected vendor network bookkeeping
+  is regenerated; the tool never broadly commits/discards that package.
+- Running AP/security/bridge/monitor state is loaded at boot or Wi-Fi reload.
+  Staging or committing a configuration alone does not reload running services.
+- Hostapd startup can lag behind console availability, with configurable polls.
+- Disabled or station interfaces do not have enabled hostapd AP sockets.
+- Main AP/AP and satellite STA/AP layouts, peer-only primary MAC policy,
+  standalone versus twinset monitoring, and duplicate AP disablement.
+- Original client SSID/password transfer, backup hashes, guarded reset, changed
+  boot identities, factory model/role changes, and unchanged calibration bytes.
+- Reset removes custom configuration while preserving factory identity and ART.
+- UART boot logs, console activation, fragmented reads, command checksums,
+  transfer corruption, and cable/adapter interruption are exercised offline.
+
+Limits:
+This is a focused state/protocol simulator, not a full OpenWrt/QSDK emulator.
+Its identifiers, SSIDs, passwords, and partition contents are fictional. It does
+not emulate RF propagation, SAE handshakes with a real client, pairing success,
+DHCP packets, bridging throughput, roaming, Internet routing, flash wear,
+bootloader execution, or every asynchronous vendor daemon. Readiness and failure
+schedules in tests are injected scenarios, not measurements of exact boot time.
+A passed simulation does not prove live client Internet access. Real hardware
+checks and a client acceptance test remain required after a conversion.
+
+Keep operational discoveries in this model and regression tests when possible.
+Do not make saved and running state identical simply to make a test pass.
+
+The modeled main profile has two APs before conversion, with the client on
+ath01 and twinset monitoring ath01 eth0. The target profile has one ath0 AP
+and standalone monitoring ath0 ath01 ath02 ath03 eth0. These are device-state
+contracts used by the offline tests, not a claim that this serial automation
+has completed hardware validation. Run-directory logs and device-specific
+acceptance notes belong outside the repository.
