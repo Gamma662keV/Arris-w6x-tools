@@ -4,6 +4,14 @@ The w6_simulator.py module models the device state and UART console exercised
 by this repository's offline conversion and revert tests. The tools communicate
 through the serial adapter, and the simulator opens no network connections.
 
+Run quickstart_simulated.bat (or sh quickstart_simulated.sh) for independent
+main and satellite W6B -> W6U -> W6B round trips using the actual conversion
+and revert workflows. Each revert uses the just-created original backup and
+checks exact saved configuration bytes, loaded settings, factory identity/role,
+unchanged calibration, one additional reboot, and no additional factory reset.
+Use --mode main or --mode satellite to select one. Only these fictional demos
+answer confirmation prompts automatically; real-device launchers still prompt.
+
 Behavior modeled from the inspected W6 V1.0.0.16 conversion workflow:
 - Separate saved configuration files, staged UCI deltas, and running services.
 - The observed 26-file configuration inventory, with fictional fixture contents.

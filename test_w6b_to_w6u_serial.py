@@ -16,6 +16,7 @@ import w6b_to_w6u_serial as w6
 import w6_simulator as sim
 import quickstart_serial
 import quickstart_simulated
+import quickstart_revert
 from w6_simulator import Device, SerialPort, MAC, IP
 
 OLD_BOOT = '00000000-0000-0000-0000-000000000000'
@@ -683,10 +684,11 @@ class SerialOnlyTests(unittest.TestCase):
     """The published code must reach the device through the serial port and nothing else."""
     ALLOWED_IMPORTS = {'__future__', 'argparse', 'base64', 'datetime', 'fcntl', 'hashlib',
                        'io', 'json', 'msvcrt', 'os', 'pathlib', 're', 'secrets', 'serial',
-                       'shlex', 'sys', 'tarfile', 'time', 'w6b_to_w6u_serial', 'w6_simulator'}
+                       'shlex', 'sys', 'tarfile', 'time', 'w6b_to_w6u_serial', 'w6_simulator',
+                       'w6u_to_w6b_revert_serial', 'quickstart_serial'}
 
     def test_runtime_imports_are_limited_to_serial_and_local_processing(self):
-        for module in (w6, sim, quickstart_serial, quickstart_simulated):
+        for module in (w6, sim, quickstart_serial, quickstart_simulated, quickstart_revert):
             tree = ast.parse(Path(module.__file__).read_text(encoding='utf-8'))
             imported = set()
             for node in ast.walk(tree):

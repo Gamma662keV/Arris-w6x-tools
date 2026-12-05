@@ -48,8 +48,8 @@ def archived_sections(data, kind):
 class Revert(w6.Conversion):
     phases = PHASES
 
-    def __init__(self, args):
-        super().__init__(args)
+    def __init__(self, args, port_factory=None, confirmation=None):
+        super().__init__(args, port_factory=port_factory, confirmation=confirmation)
         try:
             need(self.state.get('workflow_version') == (VERSION if args.resume else None),
                  'This run directory is not a revert journal.')
@@ -238,7 +238,7 @@ class Revert(w6.Conversion):
             if self.role == 'repeater':
                 print('The unit becomes a satellite again and will look for its paired main.')
             phrase = 'REVERT ' + self.mac
-            need(input('Type ' + phrase + ' to execute (anything else aborts): ').strip() == phrase, 'Execution was not confirmed.')
+            need(self.confirm('Type ' + phrase + ' to execute (anything else aborts): ').strip() == phrase, 'Execution was not confirmed.')
             self.check_common()
             self.preflight()
         while True:

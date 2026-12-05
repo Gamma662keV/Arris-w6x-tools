@@ -15,20 +15,21 @@ Everything here works through the serial port only. The tool never opens a netwo
 | `w6b_to_w6u_serial.py` | The conversion tool |
 | `w6u_to_w6b_revert_serial.py` | Restores a converted unit to its original W6B state from the converter's backup |
 | `w6_simulator.py` | Simulated serial console used by the tests |
-| `quickstart_simulated.bat` / `.sh` | Run main and satellite demos without hardware |
+| `quickstart_simulated.bat` / `.sh` | Run main and satellite W6B → W6U → W6B round trips without hardware |
 | `quickstart_serial.bat` / `.sh` | Detect, back up and convert a unit on the selected serial port |
+| `quickstart_revert.bat` / `.sh` | Restore a converted unit from its original conversion backup |
 | [docs/SIMULATOR-NOTES.txt](docs/SIMULATOR-NOTES.txt) | Shared device-model behavior, hardware observations, and simulator limits |
 | `test_w6b_to_w6u_serial.py`, `test_w6u_to_w6b_revert_serial.py`, `test_quickstarts.py` | Offline test suites |
 
 ## Quick start
 
-Try both simulated conversions first. Only Python 3.10 or newer is needed; no serial adapter or pyserial installation is required:
+Try both simulated round trips first. Only Python 3.10 or newer is needed; no serial adapter or pyserial installation is required:
 
 ```bat
 quickstart_simulated.bat
 ```
 
-On Linux/macOS, use `sh quickstart_simulated.sh`. Both roles run automatically against fresh, independent in-memory UART models using the actual converter. Add `--mode main` or `--mode satellite` to run only one. Fictional backups and reports go under the ignored `w6-runs/simulated/` directory.
+On Linux/macOS, use `sh quickstart_simulated.sh`. Both roles run automatically against fresh, independent in-memory UART models using the actual conversion and revert tools. Each starts as W6B, converts to W6U, then restores its original W6B backup. The demo checks the original role, exact configuration files, settings loaded after reboot, credentials, calibration data, and reboot/reset counts. Add `--mode main` or `--mode satellite` to run only one. Fictional backups and reports, including both journals, go under the ignored `w6-runs/simulated/` directory.
 
 For a **real unit**, wire the 3.3 V serial adapter as described in [docs/UART-ACCESS.md](docs/UART-ACCESS.md), close your terminal program, then run:
 
@@ -41,13 +42,23 @@ quickstart_serial.bat 4
 
 This launcher reads the factory MAC from the console, detects main versus satellite, and downloads a verified backup. It then asks for the converter's typed confirmation. A satellite also requires explicit authorization of its factory reset, which erases administrator/custom settings while restoring the client Wi-Fi name and password. Add `--audit-only` to stop after the backup, or `--mac BASE_MAC` to require an independently known device identity.
 
+To **revert a converted unit**, supply the original conversion run directory (containing `state.json` and `before-*.tar.gz`):
+
+```bat
+quickstart_revert.bat 4 "w6-runs\YOUR_ORIGINAL_CONVERSION_DIRECTORY"
+```
+
+On Linux/macOS: `sh quickstart_revert.sh /dev/ttyUSB0 "w6-runs/YOUR_ORIGINAL_CONVERSION_DIRECTORY"`.
+
+The revert launcher gets the expected MAC from that backup, verifies the archive and connected device, saves a recovery backup of the current W6U state, and asks you to type `REVERT BASEMAC`. It restores the original W6B main/satellite role and configuration with one reboot and no factory reset. Wi-Fi and administrator settings return to their values at backup time. Use `--audit-only` to inspect and back up first; use `--resume "REVERT_DIRECTORY"` with the same original backup to continue that audit or an interrupted revert. An optional `--mac BASE_MAC` adds an independent identity check. Keep the complete original conversion directory and the separate revert directory.
+
 The lower-level converter remains available for explicit MAC selection and interrupted-run recovery:
 
 ```
 python w6b_to_w6u_serial.py --port COM4 --mac BASE_MAC
 ```
 
-That lower-level command defaults to audit only. Read [docs/CONVERSION.md](docs/CONVERSION.md) before adding `--execute` or resuming an interrupted run. The real-device quickstart has not been run on physical hardware; its complete confirmation/backup paths are tested against the simulated UART.
+That lower-level command defaults to audit only. Read [docs/CONVERSION.md](docs/CONVERSION.md) before adding `--execute` or resuming an interrupted run. The real-device quickstarts have not been run on physical hardware; their complete confirmation/backup paths are tested against the simulated UART.
 
 ## Tests
 

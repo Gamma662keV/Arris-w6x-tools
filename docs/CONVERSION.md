@@ -124,6 +124,22 @@ If the tool reports that the session is uncertain, it sends no further commands.
 
 `w6u_to_w6b_revert_serial.py` returns a converted unit to its original state, using the `before` archive in the converter's run directory. Like the converter, it has passed simulated-device tests only.
 
+The convenience launcher reads the expected MAC from that original run directory:
+
+```bat
+quickstart_revert.bat 4 "RUN_DIRECTORY"
+```
+
+On Linux/macOS use `sh quickstart_revert.sh /dev/ttyUSB0 "RUN_DIRECTORY"`.
+The original archive is verified before opening the serial port; the connected
+unit's MAC and calibration must match. The launcher saves the current converted
+state and retains the typed `REVERT BASEMAC` confirmation. Use `--audit-only`
+to stop after inspection and backup. To continue, add `--resume "REVERT_DIRECTORY"`
+while keeping `RUN_DIRECTORY` as the original conversion backup. These are two
+separate directories; retain both. Add `--mac BASE_MAC` to assert the expected MAC.
+
+For direct control of the underlying tool:
+
 Audit first. This verifies the archive and the unit, saves a backup of the current converted state, and lists the files a revert would replace:
 
 ```

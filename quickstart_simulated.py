@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Run the actual converter against fresh in-memory main/satellite UART models."""
+"""Run W6B -> W6U -> W6B round trips on in-memory main/satellite UART models."""
 import argparse
 from pathlib import Path
 import sys
 
 import w6b_to_w6u_serial as w6
+import w6u_to_w6b_revert_serial as rv
 from w6_simulator import Device, SerialPort, MAC
 
 
 def run_simulation(mode, output):
     device = Device(role='router' if mode == 'main' else 'repeater')
+    original_role = device.role
+    original_settings, original_files, original_art = dict(device.settings), device.configs(), device.art
     client = 'wireless.@wifi-iface[1].'
     expected = {name: device.settings[client + name] for name in ('ssid', 'key')}
     device.restart()
@@ -20,9 +23,9 @@ def run_simulation(mode, output):
                               dhcp_policy='preserve')
 
     def confirm(prompt):
-        phrase = 'CONVERT ' + MAC
+        phrase = ('REVERT ' if prompt.startswith('Type REVERT ') else 'CONVERT ') + MAC
         w6.need(('Type ' + phrase + ' to execute') in prompt, 'Unexpected simulated confirmation.')
-        print('SIMULATION: automatically confirming conversion of the fictional unit.', flush=True)
+        print('SIMULATION: automatically confirming ' + phrase.split()[0] + ' of the fictional unit.', flush=True)
         return phrase
 
     previous_pace, previous_quiet = w6.PACE, w6.QUIET
@@ -45,14 +48,37 @@ def run_simulation(mode, output):
         finally:
             runner.cleanup()
         w6.need(not runner.cleanup_warning and device.lock is None, 'Simulated cleanup did not finish.')
-        report = {'mode': mode, 'result': 'passed', 'detected_role': runner.state['plan']['route'],
+        conversion = runner
+        print('\nConverted ' + mode + ' to W6U. Restoring its original W6B backup...', flush=True)
+        revert_args = argparse.Namespace(port=args.port, baud=args.baud, mac=MAC, execute=True,
+                                         backup=str(conversion.directory), output=str(Path(output) / mode),
+                                         resume=None, timeout=args.timeout)
+        runner = rv.Revert(revert_args, port_factory=lambda *a: SerialPort(device), confirmation=confirm)
+        try:
+            runner.run()
+            w6.need(runner.state['phase'] == 'complete', 'The simulated revert did not finish.')
+            w6.need((device.model, device.role) == ('W6B', original_role), 'Original W6B identity/role was not restored.')
+            w6.need(device.configs() == original_files and device.settings == original_settings,
+                    'Original configuration bytes/settings were not restored.')
+            w6.need(device.runtime_settings == original_settings, 'Restored settings were not loaded after reboot.')
+            w6.need(device.art == original_art, 'Calibration data changed during the round trip.')
+            w6.need((device.reboot_count, device.reset_count) == ((2, 0) if mode == 'main' else (4, 1)),
+                    'Revert must add one reboot and no factory reset.')
+            w6.need(device.keys_during_boot == 0, 'The revert typed during simulated boot.')
+        finally:
+            runner.cleanup()
+        w6.need(not runner.cleanup_warning and device.lock is None, 'Simulated revert cleanup did not finish.')
+        report = {'mode': mode, 'result': 'passed', 'detected_role': conversion.state['plan']['route'],
+                  'round_trip': 'W6B -> W6U -> W6B', 'original_configuration_restored': True,
                   'model': device.model, 'role': device.role, 'client_credentials_preserved': True,
                   'reboots': device.reboot_count, 'factory_resets': device.reset_count,
-                  'journal': str(runner.directory), 'real_serial_port_opened': False}
-        w6.atomic_json(runner.directory / 'simulation-summary.json', report)
-        print('\nPASS: ' + mode + ' -> W6U; SSID/password preserved; ' + str(device.reboot_count) +
+                  'journal': str(conversion.directory), 'revert_journal': str(runner.directory),
+                  'real_serial_port_opened': False}
+        w6.atomic_json(conversion.directory / 'simulation-summary.json', report)
+        print('\nPASS: ' + mode + ' W6B -> W6U -> W6B; original configuration restored; ' + str(device.reboot_count) +
               ' reboot(s), ' + str(device.reset_count) + ' reset(s).', flush=True)
-        print('Fictional backups and journal: ' + str(runner.directory), flush=True)
+        print('Fictional conversion backup/journal: ' + str(conversion.directory), flush=True)
+        print('Fictional revert backup/journal: ' + str(runner.directory), flush=True)
         return report
     except (w6.Stop, OSError, ValueError, UnicodeError, EOFError, KeyboardInterrupt):
         if runner:
