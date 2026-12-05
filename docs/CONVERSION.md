@@ -26,6 +26,14 @@ The examples use `COM4`. On Linux the port is typically `/dev/ttyUSB0`, and on m
 
 ## Audit and download backups
 
+The convenience launchers are documented in [the README](../README.md#quick-start).
+`quickstart_serial.bat 4` (or `sh quickstart_serial.sh /dev/ttyUSB0`) discovers
+the factory MAC through UART, releases that connection, and starts this same
+guarded workflow. It backs up first and retains the typed conversion confirmation;
+a satellite reset needs separate authorization. Use `--audit-only` for discovery
+and backup without conversion. The following commands expose the underlying
+converter directly and are also used to resume an interrupted run.
+
 ```
 python w6b_to_w6u_serial.py --port COM4 --mac BASE_MAC
 ```

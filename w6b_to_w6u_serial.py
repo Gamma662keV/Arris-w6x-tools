@@ -292,8 +292,10 @@ def inspect_archive(data, expected):
 class Conversion:
     phases = PHASES
 
-    def __init__(self, args):
+    def __init__(self, args, port_factory=None, confirmation=None):
         self.args = args
+        self.port_factory = port_factory
+        self.confirmation = confirmation
         self.mac = mac_text(args.mac)
         self.shell = None
         self.locked = False
@@ -360,7 +362,7 @@ class Conversion:
         while time.monotonic() < deadline:
             port = candidate = None
             try:
-                port = open_port(self.args.port, self.args.baud)
+                port = (self.port_factory or open_port)(self.args.port, self.args.baud)
                 console = Console(port)
                 console.wake(deadline)
                 candidate = Shell(console)
@@ -444,6 +446,9 @@ class Conversion:
         """The live bridge address, or None when the unit has no lease (for example, no Ethernet)."""
         match = re.search(r'inet addr:(\d+\.\d+\.\d+\.\d+)', self.shell.text('ifconfig br-lan'))
         return match[1] if match else None
+
+    def confirm(self, prompt):
+        return (self.confirmation or input)(prompt)
 
     def get(self, key, optional=False):
         return self.shell.value('uci -q get ' + shlex.quote(key) + (' || true' if optional else ''))
@@ -915,7 +920,7 @@ class UnifiedWorkflow:
         if plan['factory_reset']:
             print('Satellite reset erases administrator and custom configuration. Only the client SSID/passphrase is restored.')
         phrase = 'CONVERT ' + c.mac
-        need(input('Type ' + phrase + ' to execute (anything else aborts): ').strip() == phrase, 'Execution was not confirmed.')
+        need(c.confirm('Type ' + phrase + ' to execute (anything else aborts): ').strip() == phrase, 'Execution was not confirmed.')
         if plan['factory_reset']:
             plan['reset_authorized'] = True
             c.save(plan=plan)

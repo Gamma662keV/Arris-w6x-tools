@@ -15,24 +15,44 @@ Everything here works through the serial port only. The tool never opens a netwo
 | `w6b_to_w6u_serial.py` | The conversion tool |
 | `w6u_to_w6b_revert_serial.py` | Restores a converted unit to its original W6B state from the converter's backup |
 | `w6_simulator.py` | Simulated serial console used by the tests |
+| `quickstart_simulated.bat` / `.sh` | Run main and satellite demos without hardware |
+| `quickstart_serial.bat` / `.sh` | Detect, back up and convert a unit on the selected serial port |
 | [docs/SIMULATOR-NOTES.txt](docs/SIMULATOR-NOTES.txt) | Shared device-model behavior, hardware observations, and simulator limits |
-| `test_w6b_to_w6u_serial.py`, `test_w6u_to_w6b_revert_serial.py` | Offline test suites |
+| `test_w6b_to_w6u_serial.py`, `test_w6u_to_w6b_revert_serial.py`, `test_quickstarts.py` | Offline test suites |
 
 ## Quick start
 
-You need Python 3.10 or newer, a 3.3 V USB serial adapter wired as described in [docs/UART-ACCESS.md](docs/UART-ACCESS.md), and the unit's factory base MAC.
+Try both simulated conversions first. Only Python 3.10 or newer is needed; no serial adapter or pyserial installation is required:
+
+```bat
+quickstart_simulated.bat
+```
+
+On Linux/macOS, use `sh quickstart_simulated.sh`. Both roles run automatically against fresh, independent in-memory UART models using the actual converter. Add `--mode main` or `--mode satellite` to run only one. Fictional backups and reports go under the ignored `w6-runs/simulated/` directory.
+
+For a **real unit**, wire the 3.3 V serial adapter as described in [docs/UART-ACCESS.md](docs/UART-ACCESS.md), close your terminal program, then run:
+
+```bat
+python -m pip install -r requirements.txt
+quickstart_serial.bat 4
+```
+
+`4` and `COM4` both select COM4. On Linux/macOS: `sh quickstart_serial.sh /dev/ttyUSB0`.
+
+This launcher reads the factory MAC from the console, detects main versus satellite, and downloads a verified backup. It then asks for the converter's typed confirmation. A satellite also requires explicit authorization of its factory reset, which erases administrator/custom settings while restoring the client Wi-Fi name and password. Add `--audit-only` to stop after the backup, or `--mac BASE_MAC` to require an independently known device identity.
+
+The lower-level converter remains available for explicit MAC selection and interrupted-run recovery:
 
 ```
-python -m pip install pyserial
 python w6b_to_w6u_serial.py --port COM4 --mac BASE_MAC
 ```
 
-That default run only inspects the unit and downloads verified backups. It changes no settings. Read [docs/CONVERSION.md](docs/CONVERSION.md) before adding `--execute`.
+That lower-level command defaults to audit only. Read [docs/CONVERSION.md](docs/CONVERSION.md) before adding `--execute` or resuming an interrupted run. The real-device quickstart has not been run on physical hardware; its complete confirmation/backup paths are tested against the simulated UART.
 
 ## Tests
 
 ```
-python -m unittest -v test_w6b_to_w6u_serial test_w6u_to_w6b_revert_serial
+python -B -m unittest -v test_w6b_to_w6u_serial test_w6u_to_w6b_revert_serial test_quickstarts
 ```
 
 The tests need no hardware and no pyserial. They cover both conversion paths, backup ordering, credential handling, refusal guards, interrupted runs, damaged serial data, and a check that neither the tool nor the simulator imports any network module. The simulator distinguishes saved files from staged UCI changes and reports native `cfg...` section IDs, matching OpenWrt's `uci changes` output.

@@ -37,8 +37,10 @@ WRAPPED = re.compile(
 
 class Device:
     """One simulated unit: persistent state plus its serial console."""
-    def __init__(self, model='W6B'):
-        self.mac, self.model, self.role = MAC, model, 'repeater'
+    def __init__(self, model='W6B', role='repeater'):
+        if role not in ('router', 'repeater'):
+            raise ValueError('Simulated factory role must be router or repeater.')
+        self.mac, self.model, self.role = MAC, model, role
         self.version = 'V1.0.0.16'
         self.ip = IP  # Set to None to model a unit with no DHCP lease (Ethernet unplugged).
         self.boot_number = 1
@@ -84,7 +86,7 @@ class Device:
                 del self.settings[key]
         for i in (0, 1):
             prefix = f'wireless.@wifi-iface[{i}]'
-            self.settings[prefix + '.mode'] = 'ap' if reset or i else 'sta'
+            self.settings[prefix + '.mode'] = 'ap' if reset or self.role == 'router' or i else 'sta'
             self.settings[prefix + '.device'] = 'wifi0'
             self.settings[prefix + '.network'] = 'lan'
             self.settings[prefix + '.disabled'] = str(i) if reset else '0'
@@ -99,6 +101,9 @@ class Device:
             if i == 1:
                 self.settings[prefix + '.ieee80211w'] = '2'
         self.settings.update({'dhcp.lan.dhcpv6': 'server', 'dhcp.lan.ra': 'server'})
+        if not reset and self.role == 'router':
+            self.settings['wireless.@wifi-iface[0].macfilter'] = 'allow'
+            self.settings['wireless.@wifi-iface[0].maclist'] = '02:00:00:12:34:57'
 
     def configs(self):
         """Saved files only: staged UCI deltas must not appear in a backup."""
