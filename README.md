@@ -2,9 +2,11 @@
 
 The ARRIS SURFboard mAX W6B is sold as a paired main and satellite. The W6U is the same hardware sold as a standalone access point. This repository documents how to reach the root console on the unit's internal UART pads, and provides a guarded Python tool that reconfigures a W6B as a standalone W6U through that console.
 
+The tool reconfigures **ARRIS stock firmware**. It does **not install OpenWrt** or another firmware image. The supported profile is firmware **`V1.0.0.16`**, kernel `4.4.60`, `aarch64`, and the main/satellite layouts listed in [docs/CONVERSION.md](docs/CONVERSION.md#supported-profile). Other firmware versions and layouts are refused.
+
 Everything here works through the serial port only. The tool never opens a network connection, and the test simulator has no network surface.
 
-> **Status: not yet run end to end on hardware.** The conversion steps were worked out and performed by hand on two real units, and both converted units have served clients. This serial tool automates those steps and passes its simulated-device tests, but it has not yet been run against an unconverted W6B. Treat it as experimental and keep the backups it makes.
+> **Status: experimental; serial automation has not yet been run end to end on hardware.** The conversion steps were worked out and performed by hand on two real units, and both converted units have served clients. The serial conversion and revert tools pass simulated round trips, but a real UART conversion-and-revert round trip, client connectivity test, and cold-power-cycle check remain outstanding. Keep the complete backup directories.
 
 ## What is here
 
@@ -35,10 +37,16 @@ For a **real unit**, wire the 3.3 V serial adapter as described in [docs/UART-AC
 
 ```bat
 python -m pip install -r requirements.txt
+quickstart_serial.bat 4 --audit-only
+```
+
+Start with that audit-only run: it detects the role and saves verified backups without applying conversion settings or rebooting. Review the detected identity and retain the backup directory. To start an audit and conversion in one run:
+
+```bat
 quickstart_serial.bat 4
 ```
 
-`4` and `COM4` both select COM4. On Linux/macOS: `sh quickstart_serial.sh /dev/ttyUSB0`.
+`4` and `COM4` both select COM4. On Linux/macOS, start with `sh quickstart_serial.sh /dev/ttyUSB0 --audit-only`; omit `--audit-only` to proceed with conversion.
 
 This launcher reads the factory MAC from the console, detects main versus satellite, and downloads a verified backup. It then asks for the converter's typed confirmation. A satellite also requires explicit authorization of its factory reset, which erases administrator/custom settings while restoring the client Wi-Fi name and password. Add `--audit-only` to stop after the backup, or `--mac BASE_MAC` to require an independently known device identity.
 
@@ -76,7 +84,13 @@ Staged-change validation resolves exact UCI section IDs before allowing package 
 - The system bundle type becomes `standalone`.
 - The original client Wi-Fi name and passphrase move to the primary radio interface. The old backhaul allow-list is removed and the duplicate access point is disabled.
 
-Firmware is not flashed. Calibration data, MAC addresses and region settings are not modified.
+No firmware image is flashed and no raw partition image is restored. Persistent factory identity fields are changed through `envctl`; calibration data, MAC addresses and region settings are preserved.
+
+## Early testing and feedback
+
+Experienced UART users can help validate the automation on hardware. Start with the simulator, then audit-only mode on the unit. Keep the original conversion backup and the separate revert backup directory. After a conversion or revert, check the resulting device role, web administration and expected Wi-Fi operation, test client internet access where applicable, and repeat the checks after a cold power cycle. A restored satellite needs its paired main for a connectivity test. Simulation and configuration readback cannot establish live client connectivity.
+
+For a useful issue or forum report, include the repository commit, host operating system and Python version, original main/satellite role, firmware version, command options, whether the run was audit-only or executed, and the last checkpoint or error. Redact MAC addresses, SSIDs, passwords and other personal data. Do not post backup archives, complete run directories, or unreviewed console transcripts: they can contain credentials and unit-specific factory data.
 
 ## Risks
 

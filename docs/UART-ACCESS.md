@@ -15,13 +15,15 @@ The W6B and W6U share the same board. It has an unpopulated 3.3 V UART that carr
 2. Peel back the label on the bottom of the unit. Two screws are hidden under it. Remove both.
 3. Separate the shell. It does not simply snap apart while those screws are in place.
 
-<!-- TODO(author): describe how the shell slides or lifts apart once the screws are out, and add a photo. -->
+Case-opening photos and further mechanical detail will be added later.
 
 ## Finding the pads
 
 The board has more than one serial header. The one to use is described in the OpenWrt forum thread [ARRIS SURFboard W6B/W6U](https://forum.openwrt.org/t/arris-surfboard-w6b-w6u/242583). That thread identifies the serial port nearest the front of the unit as the one carrying the bootloader messages, the Linux boot log and the root shell.
 
 The console uses four pads: RX, TX, GND and 3V3.
+
+Annotated pad-location photos are not yet included here. Confirm the individual pads and board orientation from the linked reference before soldering. The wiring table below describes electrical connections, not physical pad order.
 
 ## Wiring
 

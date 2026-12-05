@@ -2,6 +2,8 @@
 
 `w6b_to_w6u_serial.py` drives the root shell on the unit's serial console. It detects whether the unit is a main or a satellite, downloads and verifies backups, and applies the matching conversion. The default command performs an audit and backup only.
 
+This changes ARRIS stock-firmware configuration; it does not install OpenWrt. The supported firmware is **`V1.0.0.16`**, with kernel `4.4.60` on `aarch64` and the [supported profile](#supported-profile) below. Other versions and layouts are refused.
+
 | Original unit | Detection | Conversion path |
 | --- | --- | --- |
 | Main | Factory role `router`, two access-point interfaces, `twinset` | Change model and bundle, move client Wi-Fi to the primary interface, remove the backhaul allow-list, disable the duplicate access point. One reboot, no reset. |
@@ -11,8 +13,8 @@
 
 - Both conversion paths were performed by hand on real units, and both converted units have served a phone with internet access.
 - The documented shell-command sequences were developed from work on physical main and satellite units. This does not constitute end-to-end validation of this serial automation.
-- This serial tool passes its simulated-device tests. **It has not yet been run end to end on an unconverted W6B.**
-- Behaviour after a cold power cycle and with future vendor firmware updates is unverified.
+- The serial conversion and revert tools pass simulated round trips. **They have not yet been run end to end on hardware.** A complete physical UART conversion-and-revert round trip, including client connectivity and a cold power cycle, remains outstanding.
+- Behaviour with future vendor firmware updates is unverified.
 
 ## Before you start
 
@@ -86,7 +88,7 @@ Other options:
 7. Only the planned configuration packages are committed. The tool never runs a blanket `uci commit` or `uci revert`.
 8. After the final reboot the tool verifies identity, credentials, one enabled access point, SAE at runtime, bridge membership and unchanged calibration data, then downloads a second archive.
 
-Firmware is not flashed. Raw partitions, MAC addresses, calibration and region data are not modified.
+No firmware image is flashed and no raw partition image is restored. Persistent factory identity fields are changed through `envctl`; ART calibration, MAC addresses and region data are preserved.
 
 A converted main may keep a W6B hostname and a vendor update URL containing a W6B label. The tool records that the label is present and leaves the URL untouched.
 
